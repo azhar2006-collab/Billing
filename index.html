@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DINO CLUB — Cotton &amp; Muslin Billing Software</title>
+  <link rel="icon" type="image/png" href="assets/dino-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Client-side PDF libraries (jsPDF + AutoTable) & Mobile Camera Barcode Scanner (html5-qrcode) -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <script src="assets/logo-data.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/pdf.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- DEMO LOGIN POPUP MODAL -->
+  <div id="login-modal" class="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-logo-ring">
+          <img src="assets/dino-logo.png" alt="DINO CLUB Logo" class="login-logo-img" />
+        </div>
+        <div class="login-brand-text">
+          <span class="brand-pill">POS &amp; GST Billing Suite</span>
+          <h1 id="login-title" class="brand-wordmark">DINO CLUB</h1>
+          <p class="brand-subtitle">Cotton &amp; Muslin for Baby/Kids Clothing</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="login-form" autocomplete="off">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <div class="input-with-icon">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <input type="text" id="login-username" placeholder="Enter username (e.g. admin)" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <div class="input-with-icon">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <input type="password" id="login-password" placeholder="Enter password" required />
+            <button type="button" id="toggle-password-btn" class="icon-btn-inline" title="Show/Hide Password" aria-label="Toggle password visibility">
+              <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="login-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="remember-session" checked />
+            <span>Keep demo session active</span>
+          </label>
+          <span class="offline-tag">100% Local &bull; No Backend</span>
+        </div>
+
+        <div id="login-error" class="login-error hidden" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block">
+          <span>Sign In to Billing Desk</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+            <path d="M5 12h14M12 5l7 7-7 7"></path>
+          </svg>
+        </button>
+      </form>
+
+      <div class="demo-credentials-box">
+        <div class="demo-cred-header">
+          <span>Demo Accounts (Click to Auto-Fill)</span>
+        </div>
+        <div class="demo-cred-buttons">
+          <button type="button" class="demo-pill-btn" data-user="admin" data-pass="dino2026">
+            <strong>Store Admin</strong>
+            <span><code>admin</code> / <code>dino2026</code></span>
+          </button>
+          <button type="button" class="demo-pill-btn" data-user="cashier" data-pass="muslin123">
+            <strong>POS Cashier</strong>
+            <span><code>cashier</code> / <code>muslin123</code></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="app-shell app-locked">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <img src="assets/dino-logo.png" alt="DINO CLUB" class="sidebar-logo" />
+        <div class="sidebar-brand-info">
+          <div class="sidebar-title">DINO CLUB</div>
+          <div class="sidebar-tagline">Cotton &amp; Muslin Kids</div>
+        </div>
+        <button id="close-sidebar-btn" class="mobile-only icon-btn" aria-label="Close menu">&times;</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="pos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <path d="M8 21h8M12 17v4"></path>
+          </svg>
+          <span>Billing POS</span>
+        </button>
+        <button class="nav-item" data-view="invoices">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span>Invoices</span>
+          <span id="nav-invoice-count" class="nav-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="catalog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path>
+          </svg>
+          <span>Catalog &amp; Stock</span>
+        </button>
+        <button class="nav-item" data-view="customers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Customers</span>
+        </button>
+        <button class="nav-item" data-view="reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span>Sales &amp; GST Reports</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Store Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="storage-pill">
+          <span class="dot-live"></span>
+          <span>Browser Storage Active</span>
+        </div>
+        <div class="user-card">
+          <div class="user-avatar" id="sidebar-user-avatar">A</div>
+          <div class="user-info">
+            <div class="user-name" id="sidebar-user-name">Store Admin</div>
+            <div class="user-role" id="sidebar-user-role">Owner &bull; Full Access</div>
+          </div>
+          <button id="logout-btn" class="icon-btn" title="Lock / Sign Out" aria-label="Lock or Sign Out">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="open-sidebar-btn" class="mobile-only icon-btn" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div>
+            <h2 id="page-title" class="page-title">Billing POS</h2>
+            <p id="page-subtitle" class="page-subtitle">Create GST invoices &amp; downloadable PDF receipts for DINO CLUB</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <div class="today-kpi-pill">
+            <span class="kpi-label">Today's Sales</span>
+            <strong id="topbar-today-sales">₹0.00</strong>
+          </div>
+          <button id="topbar-new-bill-btn" class="btn btn-primary btn-sm">
+            + New Bill
+          </button>
+        </div>
+      </header>
+
+      <main class="view-container">
+        <!-- VIEW 1: BILLING POS -->
+        <section id="view-pos" class="view active">
+          <div class="pos-layout">
+            <!-- Left Column: Product Picker -->
+            <div class="pos-catalog-panel card">
+              <div class="panel-toolbar">
+                <div class="search-box">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input type="text" id="pos-search-input" placeholder="Scan Barcode / Search SKU, item &amp; press Enter..." />
+                </div>
+                <button type="button" id="btn-open-camera-scan" class="btn btn-scan btn-sm" title="Scan garment barcode using phone or laptop camera">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <span>Scan Camera</span>
+                </button>
+                <button id="add-custom-item-btn" class="btn btn-secondary btn-sm">+ Custom</button>
+              </div>
+
+              <div id="pos-category-tabs" class="category-pills">
+                <!-- Populated dynamically -->
+              </div>
+
+              <div id="pos-product-grid" class="product-grid">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Right Column: Active Invoice Builder -->
+            <div class="pos-cart-panel card">
+              <div class="cart-header">
+                <div class="cart-title-row">
+                  <div>
+                    <span class="eyebrow">Active Bill</span>
+                    <div class="invoice-num-row">
+                      <input type="text" id="bill-invoice-number" class="invoice-num-input" aria-label="Invoice Number" />
+                      <select id="bill-doc-type" class="select-compact" aria-label="Document Type">
+                        <option value="Tax Invoice">Tax Invoice</option>
+                        <option value="Retail Bill">Retail Bill</option>
+                        <option value="Estimate">Estimate / Proforma</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="date-col">
+                    <label for="bill-date">Bill Date</label>
+                    <input type="date" id="bill-date" class="input-compact" />
+                  </div>
+                </div>
+
+                <!-- Customer Picker -->
+                <div class="customer-picker-row">
+                  <div class="customer-select-wrap">
+                    <select id="bill-customer-select" aria-label="Select Customer">
+                      <!-- Populated dynamically -->
+                    </select>
+                  </div>
+                  <button id="pos-quick-customer-btn" class="btn btn-ghost btn-sm" title="Add New Customer">+ Customer</button>
+                </div>
+              </div>
+
+              <!-- Cart Line Items -->
+              <div class="cart-items-wrap" id="cart-items-list">
+                <!-- Empty or items rendered here -->
+              </div>
+
+              <!-- Totals & Tax Controls -->
+              <div class="cart-summary">
+                <div class="summary-controls-grid">
+                  <div class="mini-field">
+                    <label for="bill-discount-value">Discount</label>
+                    <div class="joined-input">
+                      <input type="number" id="bill-discount-value" min="0" step="0.01" value="0" />
+                      <select id="bill-discount-type" aria-label="Discount Type">
+                        <option value="percent">%</option>
+                        <option value="flat">₹</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="mini-field">
+                    <label for="bill-shipping">Gift Wrap / Ship</label>
+                    <input type="number" id="bill-shipping" min="0" step="1" value="0" />
+                  </div>
+                  <div class="mini-field">
+                    <label for="bill-tax-mode">GST Mode</label>
+                    <select id="bill-tax-mode">
+                      <option value="intra">CGST + SGST</option>
+                      <option value="inter">IGST</option>
+                      <option value="none">No Tax (0%)</option>
+                    </select>
+                  </div>
+                  <div class="mini-field">
+                    <label for="bill-tax-rate">GST Rate</label>
+                    <select id="bill-tax-rate">
+                      <option value="5">5% (Apparel &le; ₹1000)</option>
+                      <option value="12">12% (Apparel &gt; ₹1000)</option>
+                      <option value="0">0% Exempt</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="totals-breakdown">
+                  <div class="total-line"><span>Subtotal</span><span id="sum-subtotal">₹0.00</span></div>
+                  <div class="total-line"><span>Discount</span><span id="sum-discount" class="text-danger">-₹0.00</span></div>
+                  <div class="total-line" id="row-tax-1"><span id="label-tax-1">CGST (2.5%)</span><span id="sum-tax-1">₹0.00</span></div>
+                  <div class="total-line" id="row-tax-2"><span id="label-tax-2">SGST (2.5%)</span><span id="sum-tax-2">₹0.00</span></div>
+                  <div class="total-line"><span>Gift Wrap / Shipping</span><span id="sum-shipping">₹0.00</span></div>
+                  <div class="total-line grand-total">
+                    <span>Grand Total</span>
+                    <span id="sum-grand-total">₹0.00</span>
+                  </div>
+                </div>
+
+                <!-- Payment Section -->
+                <div class="payment-bar">
+                  <div class="mini-field">
+                    <label for="bill-payment-method">Payment Mode</label>
+                    <select id="bill-payment-method">
+                      <option value="UPI">UPI / QR</option>
+                      <option value="Cash">Cash</option>
+                      <option value="Card">Card</option>
+                      <option value="Bank Transfer">Bank Transfer</option>
+                      <option value="Credit">Pay Later / Credit</option>
+                    </select>
+                  </div>
+                  <div class="mini-field">
+                    <label for="bill-payment-status">Status</label>
+                    <select id="bill-payment-status">
+                      <option value="Paid">Paid</option>
+                      <option value="Partial">Partial</option>
+                      <option value="Unpaid">Unpaid</option>
+                    </select>
+                  </div>
+                  <div class="mini-field">
+                    <label for="bill-amount-paid">Received</label>
+                    <input type="number" id="bill-amount-paid" min="0" step="0.01" value="0" />
+                  </div>
+                </div>
+
+                <div class="notes-row">
+                  <input type="text" id="bill-notes" placeholder="Optional note (e.g. Gift message, exchange within 7 days)..." />
+                </div>
+
+                <div class="cart-action-buttons">
+                  <button id="btn-save-download-pdf" class="btn btn-primary btn-block">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Save &amp; Download PDF</span>
+                  </button>
+                  <div class="secondary-actions-row">
+                    <button id="btn-preview-bill" class="btn btn-secondary btn-sm">Preview A4 / 80mm</button>
+                    <button id="btn-save-only" class="btn btn-secondary btn-sm">Save Bill</button>
+                    <button id="btn-clear-cart" class="btn btn-ghost btn-sm text-danger">Clear</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: INVOICES HISTORY -->
+        <section id="view-invoices" class="view">
+          <div class="view-header-bar card">
+            <div class="filter-group">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="invoice-search-input" placeholder="Search invoice #, customer name, phone..." />
+              </div>
+              <select id="invoice-status-filter" class="select-std">
+                <option value="all">All Statuses</option>
+                <option value="Paid">Paid</option>
+                <option value="Partial">Partial</option>
+                <option value="Unpaid">Unpaid</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button id="export-invoices-csv-btn" class="btn btn-secondary btn-sm">Export CSV</button>
+              <button id="download-all-summary-pdf-btn" class="btn btn-primary btn-sm">Download Summary PDF</button>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Invoice #</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th class="text-right">Total</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="invoices-table-body">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: CATALOG & STOCK -->
+        <section id="view-catalog" class="view">
+          <div class="view-header-bar card">
+            <div class="filter-group">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="catalog-search-input" placeholder="Search SKU, fabric, product name..." />
+              </div>
+              <select id="catalog-category-filter" class="select-std">
+                <option value="All">All Categories</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button id="export-catalog-csv-btn" class="btn btn-secondary btn-sm">Export Catalog CSV</button>
+              <button id="add-product-btn" class="btn btn-primary btn-sm">+ Add Product</button>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>SKU</th>
+                    <th>Product &amp; Fabric</th>
+                    <th>Category</th>
+                    <th>Age / Size</th>
+                    <th class="text-right">Price</th>
+                    <th class="text-right">GST</th>
+                    <th class="text-right">Stock</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="catalog-table-body">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: CUSTOMERS -->
+        <section id="view-customers" class="view">
+          <div class="view-header-bar card">
+            <div class="filter-group">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="customer-search-input" placeholder="Search customer name, phone, city..." />
+              </div>
+            </div>
+            <div class="filter-actions">
+              <button id="add-customer-btn" class="btn btn-primary btn-sm">+ Add Customer</button>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Phone</th>
+                    <th>City / State</th>
+                    <th>GSTIN (B2B)</th>
+                    <th class="text-right">Bills</th>
+                    <th class="text-right">Total Spend</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="customers-table-body">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: SALES & GST REPORTS -->
+        <section id="view-reports" class="view">
+          <div class="kpi-grid" id="reports-kpi-grid">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="reports-grid">
+            <div class="card report-card">
+              <div class="card-head-row">
+                <h3>Sales by Clothing Category</h3>
+                <button id="download-gst-report-pdf-btn" class="btn btn-secondary btn-sm">Download GST &amp; Sales PDF</button>
+              </div>
+              <div id="category-chart-container" class="chart-list">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <div class="card report-card">
+              <div class="card-head-row">
+                <h3>Payment Modes &amp; Tax Summary</h3>
+              </div>
+              <div id="payment-tax-summary" class="summary-stack">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <div class="card report-card">
+            <div class="card-head-row">
+              <h3>Low Stock Alerts (&le; 8 units)</h3>
+            </div>
+            <div id="low-stock-list" class="low-stock-grid">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: STORE SETTINGS -->
+        <section id="view-settings" class="view">
+          <div class="settings-grid">
+            <form id="settings-form" class="card settings-card">
+              <h3>Store &amp; Invoice Profile</h3>
+              <p class="muted-text">Appears on all generated PDF Tax Invoices and 80mm thermal receipts.</p>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="set-store-name">Brand / Store Name</label>
+                  <input type="text" id="set-store-name" required />
+                </div>
+                <div class="form-group">
+                  <label for="set-store-tagline">Tagline</label>
+                  <input type="text" id="set-store-tagline" />
+                </div>
+                <div class="form-group">
+                  <label for="set-store-phone">Phone / WhatsApp</label>
+                  <input type="text" id="set-store-phone" />
+                </div>
+                <div class="form-group">
+                  <label for="set-store-email">Email</label>
+                  <input type="email" id="set-store-email" />
+                </div>
+                <div class="form-group">
+                  <label for="set-store-gstin">GSTIN / Tax ID</label>
+                  <input type="text" id="set-store-gstin" />
+                </div>
+                <div class="form-group">
+                  <label for="set-store-state">Store State</label>
+                  <input type="text" id="set-store-state" />
+                </div>
+                <div class="form-group span-2">
+                  <label for="set-store-address">Boutique Address</label>
+                  <input type="text" id="set-store-address" />
+                </div>
+                <div class="form-group">
+                  <label for="set-currency">Currency Symbol</label>
+                  <select id="set-currency">
+                    <option value="₹">₹ (INR)</option>
+                    <option value="$">$ (USD)</option>
+                    <option value="£">£ (GBP)</option>
+                    <option value="€">€ (EUR)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="set-invoice-prefix">Invoice Prefix</label>
+                  <input type="text" id="set-invoice-prefix" />
+                </div>
+                <div class="form-group span-2">
+                  <label for="set-upi-id">UPI ID / Bank Note (Printed on PDF)</label>
+                  <input type="text" id="set-upi-id" />
+                </div>
+                <div class="form-group span-2">
+                  <label for="set-terms">Invoice Terms &amp; Care Note</label>
+                  <textarea id="set-terms" rows="3"></textarea>
+                </div>
+              </div>
+
+              <div class="form-actions-end">
+                <button type="submit" class="btn btn-primary">Save Store Settings</button>
+              </div>
+            </form>
+
+            <div class="card settings-card">
+              <h3>GitHub Pages Backup &amp; Data Control</h3>
+              <p class="muted-text">Since this software runs 100% in your browser with no backend, export a JSON backup anytime or transfer data between devices.</p>
+
+              <div class="backup-actions-stack">
+                <button type="button" id="backup-export-btn" class="btn btn-secondary btn-block">Download Full JSON Backup</button>
+                <label class="btn btn-secondary btn-block file-upload-btn">
+                  <span>Restore from JSON Backup</span>
+                  <input type="file" id="backup-import-input" accept="application/json,.json" hidden />
+                </label>
+                <hr class="divider" />
+                <button type="button" id="reset-demo-data-btn" class="btn btn-ghost text-danger btn-block">Reset to Fresh Demo Data</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: INVOICE PREVIEW (A4 & 80mm Thermal) -->
+  <div id="preview-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <div class="preview-tabs">
+          <button type="button" class="preview-tab active" data-preview-mode="a4">A4 Tax Invoice</button>
+          <button type="button" class="preview-tab" data-preview-mode="thermal">80mm Thermal Receipt</button>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" id="modal-download-pdf-btn" class="btn btn-primary btn-sm">Download A4 PDF</button>
+          <button type="button" id="modal-download-thermal-pdf-btn" class="btn btn-secondary btn-sm">Download 80mm PDF</button>
+          <button type="button" id="modal-print-btn" class="btn btn-secondary btn-sm">Print</button>
+          <button type="button" class="icon-btn modal-close" data-close-modal="preview-modal">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body preview-scroll-area">
+        <div id="invoice-preview-canvas" class="invoice-preview-paper"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT PRODUCT -->
+  <div id="product-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="product-modal-title">Add Clothing Item</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="product-modal">&times;</button>
+      </div>
+      <form id="product-form" class="modal-body">
+        <input type="hidden" id="prod-id" />
+        <div class="form-grid-2">
+          <div class="form-group span-2">
+            <label for="prod-name">Product Name</label>
+            <input type="text" id="prod-name" placeholder="e.g. Dino Starry Muslin Swaddle" required />
+          </div>
+          <div class="form-group">
+            <label for="prod-sku">SKU Code</label>
+            <input type="text" id="prod-sku" placeholder="DC-MSW-01" required />
+          </div>
+          <div class="form-group">
+            <label for="prod-barcode">Barcode (EAN / UPC / Tag)</label>
+            <input type="text" id="prod-barcode" placeholder="890600100113" />
+          </div>
+          <div class="form-group">
+            <label for="prod-category">Category</label>
+            <select id="prod-category" required>
+              <option value="Muslin Swaddles">Muslin Swaddles</option>
+              <option value="Rompers & Onesies">Rompers &amp; Onesies</option>
+              <option value="Jhablas & Sets">Jhablas &amp; Sets</option>
+              <option value="Sleepwear">Sleepwear</option>
+              <option value="Gift Hampers">Gift Hampers</option>
+              <option value="Accessories">Accessories</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prod-fabric">Fabric Composition</label>
+            <input type="text" id="prod-fabric" placeholder="100% Organic Cotton Muslin" required />
+          </div>
+          <div class="form-group">
+            <label for="prod-size">Age / Size</label>
+            <input type="text" id="prod-size" placeholder="0-3M, 3-6M, 6-12M, 1-2Y" required />
+          </div>
+          <div class="form-group">
+            <label for="prod-price">Unit Price</label>
+            <input type="number" id="prod-price" min="0" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label for="prod-gst">GST %</label>
+            <select id="prod-gst">
+              <option value="5">5%</option>
+              <option value="12">12%</option>
+              <option value="0">0%</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prod-stock">Stock Qty</label>
+            <input type="number" id="prod-stock" min="0" step="1" required />
+          </div>
+          <div class="form-group">
+            <label for="prod-hsn">HSN Code</label>
+            <input type="text" id="prod-hsn" value="6209" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="product-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT CUSTOMER -->
+  <div id="customer-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="customer-modal-title">Add Customer</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="customer-modal">&times;</button>
+      </div>
+      <form id="customer-form" class="modal-body">
+        <input type="hidden" id="cust-id" />
+        <div class="form-grid-2">
+          <div class="form-group span-2">
+            <label for="cust-name">Full Name / Boutique Name</label>
+            <input type="text" id="cust-name" placeholder="e.g. Ananya Sharma" required />
+          </div>
+          <div class="form-group">
+            <label for="cust-phone">Phone / WhatsApp</label>
+            <input type="text" id="cust-phone" placeholder="+91 98765 43210" required />
+          </div>
+          <div class="form-group">
+            <label for="cust-email">Email</label>
+            <input type="email" id="cust-email" placeholder="parent@example.com" />
+          </div>
+          <div class="form-group">
+            <label for="cust-city">City</label>
+            <input type="text" id="cust-city" placeholder="Bengaluru" />
+          </div>
+          <div class="form-group">
+            <label for="cust-state">State</label>
+            <input type="text" id="cust-state" placeholder="Karnataka" />
+          </div>
+          <div class="form-group span-2">
+            <label for="cust-gstin">GSTIN (Optional for B2B)</label>
+            <input type="text" id="cust-gstin" placeholder="29ABCDE1234F1Z5" />
+          </div>
+          <div class="form-group span-2">
+            <label for="cust-address">Delivery / Billing Address</label>
+            <input type="text" id="cust-address" placeholder="Street, Area, Pincode" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="customer-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MOBILE CAMERA BARCODE SCANNER -->
+  <div id="scanner-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="scanner-modal-title">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="scanner-modal-title">Mobile / Camera Barcode Scanner</h3>
+        <button type="button" id="close-scanner-btn" class="icon-btn" aria-label="Close scanner">&times;</button>
+      </div>
+      <div class="modal-body scanner-modal-body">
+        <div id="camera-reader" class="camera-reader-box"></div>
+        <div id="scanner-status-bar" class="scanner-status-bar">
+          Point camera at any garment barcode or QR tag...
+        </div>
+        <div class="scanner-controls-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="scanner-continuous-toggle" checked />
+            <span>Keep camera open for multiple items</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="scanner-beep-toggle" checked />
+            <span>Beep sound</span>
+          </label>
+        </div>
+        <div id="scanner-last-added" class="scanner-last-added hidden"></div>
+        <div class="scanner-manual-test">
+          <input type="text" id="scanner-manual-code" placeholder="Or type/test barcode (e.g. 890600100101)..." />
+          <button type="button" id="scanner-manual-add-btn" class="btn btn-secondary btn-sm">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOM LINE ITEM -->
+  <div id="custom-item-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3>Add Custom Line Item</h3>
+        <button type="button" class="icon-btn modal-close" data-close-modal="custom-item-modal">&times;</button>
+      </div>
+      <form id="custom-item-form" class="modal-body">
+        <div class="form-group">
+          <label for="custom-item-name">Item Description</label>
+          <input type="text" id="custom-item-name" placeholder="e.g. Custom Embroidery Gift Box" required />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="custom-item-size">Size / Spec</label>
+            <input type="text" id="custom-item-size" value="Custom" />
+          </div>
+          <div class="form-group">
+            <label for="custom-item-qty">Qty</label>
+            <input type="number" id="custom-item-qty" min="1" value="1" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="custom-item-price">Unit Price</label>
+          <input type="number" id="custom-item-price" min="0" step="0.01" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="custom-item-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add to Bill</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
